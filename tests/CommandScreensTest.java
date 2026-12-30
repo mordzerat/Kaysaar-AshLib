@@ -1,6 +1,7 @@
 package ashlib.data.plugins.coreui;
 
 import ashlib.data.scripts.AshReplaceAISkills;
+import ashlib.data.scripts.AiCoreLevelUpHijacker;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.SoundPlayerAPI;
@@ -13,14 +14,9 @@ import java.util.function.BiFunction;
 
 /** Exercise the real paused-frame handlers against small in-memory panels. Run with -ea. */
 public final class CommandScreensTest {
-    public interface Campaign extends CampaignUIAPI { CoreUIAPI getCore(); }
-    public interface Core extends CoreUIAPI {
-        UIPanelAPI getCurrentTab();
-        List<UIComponentAPI> getChildrenCopy();
-    }
+    public interface Core extends CoreUIAPI { UIPanelAPI getCurrentTab(); }
     public interface Tab extends UIPanelAPI {
         Map<ButtonAPI, Object> getButtonToTab();
-        List<UIComponentAPI> getChildrenCopy();
     }
     public interface Skills extends UIComponentAPI { int getNumSkills(); }
 
@@ -34,8 +30,17 @@ public final class CommandScreensTest {
                 }));
     }
 
+    private static PositionAPI position() {
+        return mock(PositionAPI.class, (method, args) -> switch (method) {
+            case "getWidth" -> 100f;
+            case "getHeight" -> 25f;
+            case "getX", "getY" -> 0f;
+            default -> null;
+        });
+    }
+
     private static ButtonAPI button(String text) {
-        var position = mock(PositionAPI.class, (method, args) -> method.equals("getWidth") ? 100f : null);
+        var position = position();
         boolean[] checked = {false};
         return mock(ButtonAPI.class, (method, args) -> switch (method) {
             case "getText" -> text;
@@ -75,7 +80,7 @@ public final class CommandScreensTest {
         }
     }
 
-    static final class Deferred extends Listener {
+    static class Deferred extends Listener {
         Deferred(String name) { super(name); }
         public boolean deferInitialization() { return true; }
     }
@@ -85,33 +90,46 @@ public final class CommandScreensTest {
 
     public static void main(String[] args) {
         var legacy = new Listener("Legacy");
-        var research = new Deferred("Research");
-        var domain = new Deferred("Domain");
-        var unused = new Deferred("Unused");
-        var listeners = List.of(legacy, research, domain, unused);
         var income = button("Income");
         var researchButton = button("Research");
         var domainButton = button("Domain");
-        var children = new ArrayList<UIComponentAPI>(List.of(income, researchButton, domainButton,
-                button("Legacy"), button("Unused")));
+        var domain = new Deferred("Domain") {
+            public String getButtonToReplace() { return "colonies"; }
+        };
+        var research = new Deferred("Research") {
+            public String getButtonToBePlacedNear() { return "colonies"; }
+            public void performRecalculations(UIComponentAPI panel) {
+                super.performRecalculations(panel);
+                // Research prefetch needs the replacement button and vanilla income panel before init.
+                assert panel != null && CommandTabTracker.tryToGetButtonProd("domain") == domainButton;
+                assert initialized == 0 || cleared == initialized;
+            }
+        };
+        var unused = new Deferred("Unused");
+        var listeners = List.of(legacy, domain, research, unused);
+        var colonies = button("Colonies");
+        var children = new ArrayList<UIComponentAPI>(List.of(colonies, income, button("Legacy"), button("Unused")));
         var vanilla = new HashMap<ButtonAPI, Object>();
         vanilla.put(income, mock(UIPanelAPI.class, (method, values) -> null));
+        vanilla.put(colonies, mock(UIPanelAPI.class, (method, values) -> null));
         var tab = mock(Tab.class, (method, values) -> switch (method) {
             case "getButtonToTab" -> vanilla;
-            case "getChildrenCopy" -> { tabCopies++; yield new ArrayList<>(children); }
+            case "getChildrenCopy2" -> { tabCopies++; yield new ArrayList<>(children); }
+            case "getPosition" -> position();
+            case "bringComponentToTop" -> null;
             case "removeComponent" -> { children.remove(values[0]); yield null; }
-            case "addComponent" -> { children.add((UIComponentAPI) values[0]); yield null; }
+            case "addComponent" -> { children.add((UIComponentAPI) values[0]); yield position(); }
             default -> throw new AssertionError(method);
         });
         var panels = new ArrayList<UIComponentAPI>();
         var core = mock(Core.class, (method, values) -> switch (method) {
             case "getCurrentTab" -> tab;
-            case "getChildrenCopy" -> { coreCopies++; yield new ArrayList<>(panels); }
+            case "getChildrenCopy2" -> { coreCopies++; yield new ArrayList<>(panels); }
             default -> throw new AssertionError(method);
         });
-        var ui = mock(Campaign.class, (method, values) -> switch (method) {
+        var ui = mock(CampaignUIAPI.class, (method, values) -> switch (method) {
             case "getCurrentCoreTab" -> screen;
-            case "getCore" -> core;
+            case "getCore2" -> core;
             case "getCurrentInteractionDialog" -> null;
             default -> throw new AssertionError(method);
         });
@@ -125,8 +143,15 @@ public final class CommandScreensTest {
         }));
         Global.setSoundPlayer(mock(SoundPlayerAPI.class, (method, values) -> null));
         Global.setSettings(mock(SettingsAPI.class, (method, values) -> {
+            if (method.equals("getColor")) return null;
             if (!method.equals("createCustom")) throw new AssertionError(method);
-            return mock(CustomPanelAPI.class, (name, params) -> name.equals("getPlugin") ? values[2] : null);
+            return mock(CustomPanelAPI.class, (name, params) -> switch (name) {
+                case "getPlugin" -> values[2];
+                case "createUIElement" -> mock(TooltipMakerAPI.class, (call, data1) ->
+                        data1[0].equals("Research") ? researchButton : domainButton);
+                case "addUIElement" -> position();
+                default -> null;
+            });
         }));
 
         var tracker = new CommandTabTracker();
@@ -139,6 +164,8 @@ public final class CommandScreensTest {
         assert domain.initialized == 0 && unused.initialized == 0;
         assert listeners.stream().allMatch(l -> l.recalculated == 1 && l.refreshed == 1);
         int initial = tabCopies;
+        assert initial == 7 : "one snapshot per layout step plus a listener lookup, got " + initial;
+        assert !children.contains(colonies) && !tracker.panelMap.containsKey(colonies);
         for (int i = 0; i < 20; i++) tracker.advance(0);
         assert tabCopies == initial + 20 : "one command panel scan per frame";
         for (var target : List.of(domainButton, researchButton, domainButton)) {
@@ -156,6 +183,9 @@ public final class CommandScreensTest {
         var skills = new AshReplaceAISkills();
         for (int i = 0; i < 20; i++) skills.advance(0);
         assert coreCopies == 20 : "one Intel panel scan per frame";
+        var levelUp = new AiCoreLevelUpHijacker();
+        for (int i = 0; i < 20; i++) levelUp.advance(0);
+        assert coreCopies == 40 : "one level-up panel scan per frame";
         // Exercise the class cache separately from the game's obfuscated captain picker.
         panels.addAll(Collections.nCopies(32, tab));
         assert skills.findSkillDialog() == null;

@@ -1,26 +1,28 @@
 # AshLib
 
+**Unofficial fork** maintained by [mordzerat](https://github.com/mordzerat/Kaysaar-AshLib). Original mod by [Kaysaar](https://github.com/Kaysaar/Kaysaar-AshLib).
+
 Shared Starsector tools for system maps, campaign tabs, colony menus, ship previews and AI core skills.
 
-[Download 2.3.3](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.3) · Starsector 0.98.5a-RC10 · Original mod by [Kaysaar](https://github.com/Kaysaar/Kaysaar-AshLib)
+[Download 2.3.4](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.4) · Starsector 0.98.5a-RC10
 
 ## Installation
 
 1. Close Starsector and move any previous copy of AshLib out of `mods`.
-2. Extract [Ashlib_.zip](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.3/Ashlib_.zip) into `mods`. Check that `mod_info.json` and `jars/ashlib.jar` are inside the same mod folder.
+2. Extract [Ashlib_.zip](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.4/Ashlib_.zip) into `mods`. Check that `mod_info.json` and `jars/ashlib.jar` are inside the same mod folder.
 3. Install [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases). Enable the mod and its dependencies in the launcher.
 
 Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) to use additional CPU cores. Calculations run locally when xCORE is unavailable.
 
 ## Command and Intel
 
-Version 2.3.3 fixes the Intel crash in 2.3.2 when checking for the AI core skill dialog.
+Opening Intel with the AI core skill handler enabled no longer triggers the script reflection error from 2.3.2.
 
-Command loads supported tabs when you select them and keeps them available until you close the screen. Direct links from Intel still open the saved tab and section. While a screen is open, the AI core skill handler checks each panel class once for skill controls.
+Command reuses button lookups and loads supported tabs on first selection. Direct links from Intel still open the saved tab and section. The AI core skill handler reuses panel checks until the screen changes.
 
 ## System maps
 
-AshLib reuses the points that trace orbits across maps and zoom levels. With xCORE enabled, a worker prepares these points when you open a surveyed system map. The game draws each orbit at its current position and scale.
+AshLib checks survey status once per system map and reuses orbit points across maps and zoom levels. With xCORE enabled, a worker prepares those points for surveyed systems. The game draws each orbit at its current position and scale.
 
 ## Development
 

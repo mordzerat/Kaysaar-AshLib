@@ -175,7 +175,7 @@ public class AiCoreLevelUpHijacker implements EveryFrameScript {
 
         public static List<UIComponentAPI> getChildrenCopy(UIPanelAPI panel) {
             try {
-                return (List<UIComponentAPI>) invokeMethod("getChildrenCopy", panel);
+                return panel.getChildrenCopy2();
             } catch (Throwable e) {
                 return null;
             }
@@ -307,7 +307,7 @@ public class AiCoreLevelUpHijacker implements EveryFrameScript {
 
             CoreUIAPI core;
             if (dialog == null) {
-                core = (CoreUIAPI) ReflectionUtilis.invokeMethod("getCore", campaignUI);
+                core = campaignUI.getCore2();
             } else {
                 core = (CoreUIAPI) ReflectionUtilis.invokeMethod("getCoreUI", dialog);
             }
@@ -348,7 +348,8 @@ public class AiCoreLevelUpHijacker implements EveryFrameScript {
                 Global.getSoundPlayer().playUISound("ui_char_spent_story_point_technology",1f,1f);
                 currDialog = null;
             }
-            Object skillDialog = getSkillDialog();
+            List<UIComponentAPI> comps = getCoreChildren();
+            Object skillDialog = getSkillDialog(comps);
             if(skillDialog!=null){
                 if(officerRowData==null){
                     Object listOfficers =ReflectionUtilis.invokeMethod("getListOfficers", skillDialog);
@@ -369,8 +370,6 @@ public class AiCoreLevelUpHijacker implements EveryFrameScript {
                         }
                     }
                 }
-
-                List<UIComponentAPI> comps = ReflectionUtilis.getChildrenCopy(ProductionUtil.getCoreUI());
 
                 if(comps.size()>=19 &&button==null){
                     UIComponentAPI comp = comps.get(comps.size()-1);
@@ -427,18 +426,23 @@ public class AiCoreLevelUpHijacker implements EveryFrameScript {
             officerRowData = null;
         }
     }
-    public Object  getSkillDialog(){
+    private static List<UIComponentAPI> getCoreChildren() {
         try {
-            for (UIComponentAPI child : getChildren(ProductionUtil.getCoreUI())) {
-                if(child instanceof CaptainPickerDialog){
-                    return child;
-                }
-            }
-        }
-        catch (Exception e ){
+            return getChildren(ProductionUtil.getCoreUI());
+        } catch (Exception unavailable) {
             return null;
         }
+    }
 
+    public Object getSkillDialog() {
+        return getSkillDialog(getCoreChildren());
+    }
+
+    private static Object getSkillDialog(List<UIComponentAPI> children) {
+        if (children == null) return null;
+        for (UIComponentAPI child : children) {
+            if (child instanceof CaptainPickerDialog) return child;
+        }
         return null;
     }
 }

@@ -186,8 +186,8 @@ class AshReplaceAISkills :EveryFrameScript {
 
 
         //Extends the UI API by adding the required method to get the child objects of a panel, only when used within this class.
-        private fun getChildren(panel:Any): List<UIComponentAPI> {
-            return invokeMethod("getChildrenCopy", panel) as List<UIComponentAPI>
+        private fun getChildren(panel: UIPanelAPI): List<UIComponentAPI> {
+            return panel.childrenCopy2
         }
         private fun UIPanelAPI.getChildrenCopy(): List<UIComponentAPI> {
             return invokeMethod("getChildrenCopy", this) as List<UIComponentAPI>
@@ -200,7 +200,7 @@ class AshReplaceAISkills :EveryFrameScript {
         val campaignUI = Global.getSector().campaignUI
         val dialog = campaignUI.currentInteractionDialog
         val core = if (dialog == null) {
-            invokeMethod("getCore", campaignUI) as CoreUIAPI?
+            campaignUI.core2
         } else {
             invokeMethod("getCoreUI", dialog) as CoreUIAPI?
         }

@@ -121,14 +121,16 @@ public class MapMainComponent implements ExtendedUIPanelPlugin {
     }
 
     protected final void addSystemObjects(StarSystemAPI system) {
-        if (!Misc.getMinSystemSurveyLevel(system).equals(MarketAPI.SurveyLevel.NONE)) {
+        // This checks every planet. Hold the result only for this map build.
+        boolean surveyed = Misc.getMinSystemSurveyLevel(system) != MarketAPI.SurveyLevel.NONE;
+        if (surveyed) {
             addOrbits(system);
             addTerrains(system);
             addJumpPoints(system);
             addAsteroids(system);
             addCustomEntities(system);
         }
-        addPlanets(system);
+        addPlanets(system, surveyed);
     }
 
     // --- Anchors + grid ---
@@ -200,13 +202,13 @@ public class MapMainComponent implements ExtendedUIPanelPlugin {
         afterAddJumpPoints();
     }
 
-    private void addPlanets(StarSystemAPI system) {
+    private void addPlanets(StarSystemAPI system, boolean surveyed) {
         beforeAddPlanets();
 
         for (SectorEntityToken token : system.getAllEntities()) {
             if (!(token instanceof PlanetAPI planet)) continue;
-            PlanetRenderResizableComponent comp = new PlanetRenderResizableComponent(planet, !Misc.getMinSystemSurveyLevel(system).equals(MarketAPI.SurveyLevel.NONE));
-            if (!Misc.getMinSystemSurveyLevel(system).equals(MarketAPI.SurveyLevel.NONE) || planet.isBlackHole() || planet.isStar()) {
+            PlanetRenderResizableComponent comp = new PlanetRenderResizableComponent(planet, surveyed);
+            if (surveyed || planet.isBlackHole() || planet.isStar()) {
                 addTooltipTo(comp, new MapTooltipComponent() {
                     @Override
                     public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
