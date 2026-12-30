@@ -46,11 +46,16 @@ class AshReplaceAISkills :EveryFrameScript {
             return getFieldTypeHandle.invoke(field) as Any
         }
 
-        private fun hasMethodOfName(name: String, instance: Any): Boolean {
+    // This script lives for one campaign. Cache class capabilities, never live panels.
+    private val skillDialogTypes = HashMap<Class<*>, Boolean>()
 
-            val instancesOfMethods: Array<out Any> = instance.javaClass.methods
-            return instancesOfMethods.any { getMethodNameHandle.invoke(it) == name }
+    private fun findSkillDialog(children: List<UIComponentAPI>): UIComponentAPI? {
+        return children.firstOrNull { child ->
+            skillDialogTypes.getOrPut(child.javaClass) {
+                child.javaClass.methods.any { getMethodNameHandle.invoke(it) == "getNumSkills" }
+            }
         }
+    }
 
 
         private fun invokeMethod(methodName: String, instance: Any, vararg arguments: Any?): Any? {
@@ -238,16 +243,15 @@ class AshReplaceAISkills :EveryFrameScript {
 
     override fun advance(amount: Float) {
         if (Global.getSector().campaignUI.currentCoreTab != null) {
-            val dialog = findSkillDialog()
-            if (getCoreUI() == null) {
-                return
-            }
-            val dialog2: Any? = findCaptainDialog(getCoreUI())
+            val core = getCoreUI() ?: return
+            val children = getChildren(core)
+            val dialog = findSkillDialog(children)
+            val dialog2 = if (dialog == null) children.firstOrNull { it is CaptainPickerDialog } else null
             if (dialog == null && dialog2 != null) {
                 inserted = false
-                val officerListData = invokeMethod("getListOfficers", dialog2)
-                val offcerRawData = invokeMethod("getItems", officerListData!!) as ArrayList<Any>?
                 if (currentlyAffectedPerson != null) {
+                    val officerListData = invokeMethod("getListOfficers", dialog2)
+                    val offcerRawData = invokeMethod("getItems", officerListData!!) as ArrayList<Any>?
                     for (offcerRawDatum in offcerRawData!!) {
                         val person = invokeMethod("getPerson", offcerRawDatum) as PersonAPI?
                         if (person!!.id == currentlyAffectedPerson!!.id) {
@@ -280,9 +284,9 @@ class AshReplaceAISkills :EveryFrameScript {
                 return
             }
             if (dialog == null) return
-            if (findArrayOfSkills(dialog) != null) {
-                val person = findArrayOfSkills(dialog) as PersonAPI?
-                if (person!!.aiCoreId != null && AICoreSkillPollHandler.getInstance()
+            val person = findArrayOfSkills(dialog) as PersonAPI?
+            if (person != null) {
+                if (person.aiCoreId != null && AICoreSkillPollHandler.getInstance()
                         .getSetOfSkills(person.aiCoreId) != null
                 ) {
                     if (currentlyAffectedPerson == null) {
@@ -463,13 +467,7 @@ class AshReplaceAISkills :EveryFrameScript {
 
     fun findSkillDialog(): Any? {
         val panelAPI = getCoreUI() ?: return null
-
-        for (componentAPI in getChildren(panelAPI)) {
-            if (hasMethodOfName("getNumSkills", componentAPI!!)) {
-                return componentAPI
-            }
-        }
-        return null
+        return findSkillDialog(getChildren(panelAPI))
     }
 
     fun handleButtons() {

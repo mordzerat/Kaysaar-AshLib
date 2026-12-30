@@ -314,6 +314,7 @@ public class CommandTabTracker implements EveryFrameScript {
     boolean insertedOnce = false;
     boolean removed = false;
     transient HashMap<ButtonAPI, Object> panelMap = null;
+    private transient Map<ButtonAPI, CommandTabListener> deferredTabs;
     boolean turnedMusicOnce = false;
     private boolean needsToResetStates = false;
     public static boolean sendSignalToOpenCore = false;
@@ -352,6 +353,7 @@ public class CommandTabTracker implements EveryFrameScript {
                 panelMap.clear();
             }
             panelMap = null;
+            deferredTabs = null;
             currentTab = null;
             if (additionalPlugins != null) {
 
@@ -395,11 +397,11 @@ public class CommandTabTracker implements EveryFrameScript {
 
             }
             handleButtonsHighlight();
-            handleButtons();
+            handleButtons(mainParent, children);
             return;
         }
 
-        ButtonAPI button = tryToGetButtonProd("income");
+        ButtonAPI button = findButton(children, "income");
 
         if (button == null) {
             return;
@@ -417,10 +419,10 @@ public class CommandTabTracker implements EveryFrameScript {
         vanillaButtonsOriginal.put("custom production", "custom production");
         float xS = 0;
         for (String string : vanillaButtonsOriginal.keySet()) {
-            ButtonAPI bu = tryToGetButtonProd(string);
+            ButtonAPI bu = findButton(children, string);
             if (bu != null) {
-                tryToGetButtonProd(string).getPosition().inTL(xS, 0);
-                xS += tryToGetButtonProd(string).getPosition().getWidth() + 1;
+                bu.getPosition().inTL(xS, 0);
+                xS += bu.getPosition().getWidth() + 1;
             } else {
                 break;
             }
@@ -447,11 +449,6 @@ public class CommandTabTracker implements EveryFrameScript {
             }
         }
 
-        float y = button.getPosition().getY();
-        float x = button.getPosition().getX();
-        if (y < 0) {
-            y *= -1;
-        }
         if (!removed) {
             if (currMusicId == null) {
                 currMusicId = Global.getSoundPlayer().getCurrentMusicId();
@@ -462,19 +459,19 @@ public class CommandTabTracker implements EveryFrameScript {
             for (CommandTabListener listener : listeners) {
                 listener.performRecalculations((UIComponentAPI) panelMap.get(button));
             }
-            removePanels((ArrayList<UIComponentAPI>) ReflectionUtilis.getChildrenCopy(mainParent), mainParent, null);
+            removePanels(ReflectionUtilis.getChildrenCopy(mainParent), mainParent, null);
+            deferredTabs = new HashMap<>();
             for (CommandTabListener listener : listeners) {
-
-                CommandUIPlugin plugin = listener.createPlugin();
-                if(commandUiPluginArgument != null) {
-                    plugin.init(CommandTabMemoryManager.getInstance().getTabStates().get(listener.getNameForTab().toLowerCase()), mainParent, commandUiPluginArgument);
+                if (commandUiPluginArgument == null && listener.deferInitialization()) {
+                    ButtonAPI tab = tryToGetButtonProd(listener.getNameForTab());
+                    if (tab != null) {
+                        // Keep the real button selectable without constructing its hidden UI.
+                        panelMap.put(tab, null);
+                        deferredTabs.put(tab, listener);
+                        continue;
+                    }
                 }
-                else {
-                    plugin.init(CommandTabMemoryManager.getInstance().getTabStates().get(listener.getNameForTab().toLowerCase()), mainParent);
-                }
-                panelMap.put(tryToGetButtonProd(listener.getNameForTab().toLowerCase()), plugin.getMainPanel());
-                if (additionalPlugins == null) additionalPlugins = new LinkedHashMap<>();
-                additionalPlugins.put(listener.getNameForTab().toLowerCase(), plugin);
+                initializePlugin(listener, mainParent, null, commandUiPluginArgument);
             }
         }
 
@@ -490,6 +487,7 @@ public class CommandTabTracker implements EveryFrameScript {
         currentTab = findTab(vanillaButtonsOriginal.getOrDefault(savedTab, savedTab));
         if (currentTab == null) currentTab = findTab(vanillaButtonsOriginal.getOrDefault(highlightedTab, highlightedTab));
         if (currentTab != null) {
+            initializeDeferred(currentTab, mainParent);
             CommandTabMemoryManager.getInstance().setLastCheckedTab(currentTab.getText().toLowerCase());
             for (CommandTabListener listener : listeners) {
                 listener.performRefresh(currentTab);
@@ -529,8 +527,9 @@ public class CommandTabTracker implements EveryFrameScript {
                 turnedMusicOnce = false;
             }
         }
-        if (!hasComponentPresent((UIComponentAPI) panelMap.get(currentTab)) && currentTab != null) {
-            removePanels((ArrayList<UIComponentAPI>) ReflectionUtilis.getChildrenCopy(mainParent), mainParent, null);
+        children = ReflectionUtilis.getChildrenCopy(mainParent);
+        if (currentTab != null && !children.contains(panelMap.get(currentTab))) {
+            removePanels(children, mainParent, null);
             if (currentTab.getText().toLowerCase().contains("doctrine & blueprints")) {
                 UIComponentAPI comp = (UIComponentAPI) panelMap.get(currentTab);
                 ReflectionUtilis.invokeMethodWithAutoProjection("createIfNeeded", comp);
@@ -545,6 +544,23 @@ public class CommandTabTracker implements EveryFrameScript {
         initalized = true;
 
 
+    }
+
+    private void initializeDeferred(ButtonAPI tab, UIPanelAPI parent) {
+        CommandTabListener listener = deferredTabs.remove(tab);
+        if (listener != null) initializePlugin(listener, parent, tab, null);
+    }
+
+    private void initializePlugin(CommandTabListener listener, UIPanelAPI parent, ButtonAPI tab, Object argument) {
+        CommandUIPlugin plugin = listener.createPlugin();
+        String id = listener.getNameForTab().toLowerCase();
+        String state = CommandTabMemoryManager.getInstance().getTabStates().get(id);
+        if (argument == null) plugin.init(state, parent);
+        else plugin.init(state, parent, argument);
+        if (tab == null) tab = tryToGetButtonProd(id);
+        panelMap.put(tab, plugin.getMainPanel());
+        if (additionalPlugins == null) additionalPlugins = new LinkedHashMap<>();
+        additionalPlugins.put(id, plugin);
     }
 
     private HashMap<ButtonAPI, Object> getPanelMap(UIComponentAPI mainParent) {
@@ -586,8 +602,8 @@ public class CommandTabTracker implements EveryFrameScript {
     }
 
 
-    private void handleButtons() {
-        ButtonAPI bt = tryToGetButtonProd("doctrine & blueprints");
+    private void handleButtons(UIPanelAPI mainParent, List<UIComponentAPI> children) {
+        ButtonAPI bt = findButton(children, "doctrine & blueprints");
         if (initalizedState) {
             initalizedState = false;
             if (lockedState) {
@@ -620,6 +636,7 @@ public class CommandTabTracker implements EveryFrameScript {
 
             if (buttonAPI.isChecked()) {
                 buttonAPI.setChecked(false);
+                initializeDeferred(buttonAPI, mainParent);
                 if (currentTab == null) {
                     currentTab = buttonAPI;
                 }
@@ -630,7 +647,7 @@ public class CommandTabTracker implements EveryFrameScript {
                             return Integer.compare(o1.getOrder(), o2.getOrder());
                         }
                     }).toList().forEach(x -> x.performRefresh(buttonAPI));
-                    ProductionUtil.getCurrentTab().removeComponent((UIComponentAPI) panelMap.get(currentTab));
+                    mainParent.removeComponent((UIComponentAPI) panelMap.get(currentTab));
 
                     Object obj = panelMap.get(buttonAPI);
                     if (obj instanceof CustomPanelAPI panelAPI) {
@@ -671,16 +688,6 @@ public class CommandTabTracker implements EveryFrameScript {
         }
     }
 
-    private boolean hasComponentPresent(UIComponentAPI component) {
-        if (component == null) return false;
-        for (UIComponentAPI buttonAPI : ReflectionUtilis.getChildrenCopy(ProductionUtil.getCurrentTab())) {
-            if (component.equals(buttonAPI)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static void removePanels(List<UIComponentAPI> componentAPIS, UIPanelAPI mainParent, UIComponentAPI panelToIgnore) {
         for (UIComponentAPI componentAPI : componentAPIS) {
             if (componentAPI instanceof ButtonAPI) continue;
@@ -691,26 +698,26 @@ public class CommandTabTracker implements EveryFrameScript {
     }
 
     public static ButtonAPI tryToGetButtonProd(String name) {
-        ButtonAPI button = null;
         try {
-            for (UIComponentAPI componentAPI : ReflectionUtilis.getChildrenCopy((UIPanelAPI) ProductionUtil.getCurrentTab())) {
-                if (componentAPI instanceof ButtonAPI bt) {
-                    if (bt.getText() != null && AshMisc.isStringValid(bt.getText()) && bt.getText().toLowerCase().contains(name.toLowerCase())) {
-                        button = (ButtonAPI) componentAPI;
-                        break;
-                    }
-                }
-            }
-            return button;
-        } catch (Exception e) {
-            String message = e.getMessage();
+            return findButton(ReflectionUtilis.getChildrenCopy(ProductionUtil.getCurrentTab()), name);
+        } catch (Exception unavailable) {
+            return null;
         }
-        return button;
+    }
 
+    private static ButtonAPI findButton(List<UIComponentAPI> children, String name) {
+        if (children == null || name == null) return null;
+        String key = name.toLowerCase();
+        for (UIComponentAPI child : children) {
+            if (child instanceof ButtonAPI button) {
+                String text = button.getText();
+                if (text != null && AshMisc.isStringValid(text) && text.toLowerCase().contains(key)) return button;
+            }
+        }
+        return null;
     }
 
     private void insertButton(ButtonAPI buttonOfReference, UIPanelAPI mainParent, String name, TooltipMakerAPI.TooltipCreator creator, ButtonAPI referenceButton, float size, int keyBind, boolean dissabled) {
-        LabelAPI label = Global.getSettings().createLabel(name, "graphics/fonts/orbitron12condensed.fnt");
         ButtonAPI newButton = createPanelButton(name,size, buttonOfReference.getPosition().getHeight(), keyBind, dissabled, creator).two;
 
         mainParent.addComponent(newButton).inTL(buttonOfReference.getPosition().getX() + buttonOfReference.getPosition().getWidth() - referenceButton.getPosition().getX() + 1, 0);
@@ -718,7 +725,6 @@ public class CommandTabTracker implements EveryFrameScript {
     }
 
     private void insertButton(float x, float y, float height, UIPanelAPI mainParent, String name, TooltipMakerAPI.TooltipCreator creator, float size, int keyBind, boolean dissabled) {
-        LabelAPI label = Global.getSettings().createLabel(name, "graphics/fonts/orbitron12condensed.fnt");
         ButtonAPI newButton = createPanelButton(name, size, height, keyBind, dissabled, creator).two;
 
         mainParent.addComponent(newButton).inTL(x - mainParent.getPosition().getX(), 0);

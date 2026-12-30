@@ -12,6 +12,12 @@ public interface CommandTabListener {
     public String getButtonToReplace();
     public String getButtonToBePlacedNear();
     public TooltipMakerAPI.TooltipCreator getTooltipCreatorForButton();
+    /**
+     * Opt in to creating the plugin on first selection. Recalculations and refresh
+     * callbacks still run for hidden tabs. Unopened plugins receive no clearUI call.
+     * A custom launch argument always requests immediate initialization.
+     */
+    default boolean deferInitialization() { return false; }
     public CommandUIPlugin createPlugin();
     public float getWidthOfButton();
     public int getKeyBind();
