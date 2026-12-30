@@ -4,23 +4,26 @@ AshLib provides shared Starsector tools for interactive system maps, colony menu
 
 ## Installation
 
-1. Install [LazyLib](https://github.com/LazyWizard/lazylib/releases) 3.0 or newer.
-2. Extract the AshLib release archive into Starsector's `mods` directory. The AshLib folder should contain `mod_info.json` and `jars/ashlib.jar`.
-3. Enable both libraries and the mods that use them in the launcher.
+This update requires **AshLib 2.3.1** for Starsector 0.98.5a-RC10. It replaces `jars/ashlib.jar` and keeps your existing assets and settings.
 
-## System maps
+1. Close Starsector. If needed, install [the full mod by Kaysaar](https://github.com/Kaysaar/Kaysaar-AshLib/releases/tag/2.3.1) and its dependencies, [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases).
+2. Back up `jars/ashlib.jar` outside the mod folder.
+3. Extract [Kaysaar-AshLib-2.3.1-xcore.1.zip](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.1-xcore.1/Kaysaar-AshLib-2.3.1-xcore.1.zip) into the folder containing this mod’s `mod_info.json`. Allow the existing JAR to be replaced.
+4. Enable the mod and its dependencies in the launcher. Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) for background work.
 
-AshLib reuses the points that trace planetary orbits across maps and zoom levels. With [xCORE](https://github.com/mordzerat/xCORE) 1.1.0 enabled, a background worker prepares these points when you open a surveyed system map. The game draws each orbit at its current position and scale.
-
-xCORE is optional. If the worker is unavailable or the map needs a shape immediately, AshLib calculates that shape locally and caches it.
+If xCORE is disabled or busy, calculations run locally. To undo the update, close Starsector and put the original JAR back.
 
 ## Command and Intel
 
-Command can open without building every hidden mod tab. Tabs that opt in load on first selection and stay available until Command closes. Direct links from Intel still open the saved tab and section. While a screen is open, the AI core skill handler checks each panel class once for skill controls and uses the current panels each frame.
+Command loads supported tabs when you select them and keeps them available until you close the screen. Direct links from Intel still open the saved tab and section. While a screen is open, the AI core skill handler checks each panel class once for skill controls.
+
+## System maps
+
+AshLib reuses the points that trace orbits across maps and zoom levels. With xCORE enabled, a worker prepares these points when you open a surveyed system map. The game draws each orbit at its current position and scale.
 
 ## Development
 
-Use JDK 17 with the project's Starsector, Kotlin, LazyLib and Vaults of Knowledge libraries. Add xCORE's `jars/xCORE.jar` as a compile-only library. Keep xCORE classes out of the AshLib JAR.
+The [release source](https://github.com/mordzerat/Kaysaar-AshLib/tree/v2.3.1-xcore.1) targets Java 17. The update was built and tested with Mikohime’s JDK 28 beta, build 29. Add `xCORE.jar` to the compile classpath alongside Starsector and the mod dependencies. Keep xCORE classes out of `ashlib.jar`. The Kotlin change was compiled with Kotlin 2.1.21 for JVM 1.8.
 
 To defer a Command tab, return `true` from `CommandTabListener.deferInitialization()`. Move work required on every Command open into `performRecalculations`. AshLib calls `init` and `clearUI` only for constructed plugins. Launches with custom arguments still initialize all plugins immediately.
 
