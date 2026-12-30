@@ -49,11 +49,21 @@ class AshReplaceAISkills :EveryFrameScript {
     // This script lives for one campaign. Cache class capabilities, never live panels.
     private val skillDialogTypes = HashMap<Class<*>, Boolean>()
 
+    private fun isSkillDialog(type: Class<*>): Boolean {
+        // RC10 exposes getNumSkills() on both skill panels. Only probe its public signature.
+        return try {
+            MethodHandles.publicLookup().findVirtual(type, "getNumSkills", MethodType.methodType(Integer.TYPE))
+            true
+        } catch (_: NoSuchMethodException) {
+            false
+        } catch (_: IllegalAccessException) {
+            false
+        }
+    }
+
     private fun findSkillDialog(children: List<UIComponentAPI>): UIComponentAPI? {
         return children.firstOrNull { child ->
-            skillDialogTypes.getOrPut(child.javaClass) {
-                child.javaClass.methods.any { getMethodNameHandle.invoke(it) == "getNumSkills" }
-            }
+            skillDialogTypes.getOrPut(child.javaClass) { isSkillDialog(child.javaClass) }
         }
     }
 

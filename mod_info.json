@@ -3,7 +3,7 @@
   "name": "Ashlib",
   "author": "Kaysaar",
   "utility": false,
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "Shared Starsector tools for system maps, campaign tabs, colony menus, ship previews and AI core skills.",
   "gameVersion": "0.98.5a-RC10",
   "jars": [
