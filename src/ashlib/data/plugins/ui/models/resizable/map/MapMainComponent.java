@@ -160,6 +160,7 @@ public class MapMainComponent implements ExtendedUIPanelPlugin {
     // --- Orbits / jump points / planets / terrain / entities / asteroids ---
     private void addOrbits(StarSystemAPI system) {
         beforeAddOrbits();
+        OrbitGeometry.precompute(Global.getSettings().getModManager().isModEnabled("xcore"));
 
         for (SectorEntityToken token : system.getAllEntities()) {
             if (token instanceof PlanetAPI planet) {

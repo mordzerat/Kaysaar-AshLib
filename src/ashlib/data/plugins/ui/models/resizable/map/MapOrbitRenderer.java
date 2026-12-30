@@ -27,19 +27,13 @@ public class MapOrbitRenderer extends ResizableComponent {
     public void renderBelow(float alphaMult) {
         super.renderBelow(alphaMult);
 
-        // Convert center to UI coordinates (use your mapping)
-
-
-        // Scale radius by current UI scale
         float scaledRadius = radius * scale;
-
         if (scaledRadius <= 0f) return;
 
-        // Choose segment count based on on-screen circumference (≈ 4 px per segment)
-        float circumference = (float) (2f * Math.PI * scaledRadius);
-        int segments = Math.max(32, Math.min(512, (int) (circumference / 4f)));
+        float[] vertices = OrbitGeometry.vertices(scaledRadius);
+        float centerX = componentPanel.getPosition().getCenterX();
+        float centerY = componentPanel.getPosition().getCenterY();
 
-        // --- OpenGL state ---
         // --- OpenGL state ---
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LINE_BIT);
         try {
@@ -60,11 +54,9 @@ public class MapOrbitRenderer extends ResizableComponent {
 
             // Draw the orbit as a line loop
             GL11.glBegin(GL11.GL_LINE_LOOP);
-            for (int i = 0; i < segments; i++) {
-                float t = (float) (i * (2 * Math.PI / segments));
-                float x = componentPanel.getPosition().getCenterX() + (float) Math.cos(t) * scaledRadius;
-                float y = componentPanel.getPosition().getCenterY() + (float) Math.sin(t) * scaledRadius;
-                GL11.glVertex2f(x, y);
+            for (int i = 0; i < vertices.length; i += 2) {
+                GL11.glVertex2f(centerX + vertices[i] * scaledRadius,
+                        centerY + vertices[i + 1] * scaledRadius);
             }
             GL11.glEnd();
         } finally {
