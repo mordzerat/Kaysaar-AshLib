@@ -8,6 +8,8 @@ import java.awt.*;
 public final class SavableSprite implements SpriteAPI {
     private String              spriteName;
     private transient SpriteAPI cachedSprite = null;
+    private String textureOverride;
+    private boolean texClamp;
 
     private float centerX   = 0.0f;
     private float centerY   = 0.0f;
@@ -41,6 +43,9 @@ public final class SavableSprite implements SpriteAPI {
 
     public void changeSprite(String spriteName) {
         this.spriteName = spriteName;
+        textureOverride = null;
+        texClamp = false;
+        cachedSprite = null;
         if (spriteName.isEmpty()) { return; }
 
         cachedSprite = Global.getSettings().getSprite(spriteName);
@@ -55,6 +60,7 @@ public final class SavableSprite implements SpriteAPI {
         texY      = cachedSprite.getTexY();
         texWidth  = cachedSprite.getTexWidth();
         texHeight = cachedSprite.getTexHeight();
+        texClamp  = cachedSprite.isTexClamp();
         color     = cachedSprite.getColor();
         alpha     = cachedSprite.getAlphaMult();
         angle     = cachedSprite.getAngle();
@@ -71,6 +77,8 @@ public final class SavableSprite implements SpriteAPI {
         cachedSprite = Global.getSettings().getSprite(spriteName);
         if (isInvalid()) { return; }
 
+        if (textureOverride != null) cachedSprite.setTexture(textureOverride);
+        cachedSprite.setTexClamp(texClamp);
         cachedSprite.setCenter(centerX, centerY);
         cachedSprite.setSize(width, height);
         cachedSprite.setTexX(texX);
@@ -88,6 +96,27 @@ public final class SavableSprite implements SpriteAPI {
 
     public boolean isInvalid() {
         return !isValid();
+    }
+
+    @Override
+    public void setTexture(String textureName) {
+        if (spriteName.isEmpty()) {
+            changeSprite(textureName);
+            return;
+        }
+        textureOverride = textureName;
+        if (isValid()) cachedSprite.setTexture(textureName);
+    }
+
+    @Override
+    public boolean isTexClamp() {
+        return texClamp;
+    }
+
+    @Override
+    public void setTexClamp(boolean texClamp) {
+        this.texClamp = texClamp;
+        if (isValid()) cachedSprite.setTexClamp(texClamp);
     }
 
     @Override

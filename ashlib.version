@@ -1,12 +1,11 @@
 {
-    "masterVersionFile":"https://raw.githubusercontent.com/Kaysaar/Kaysaar-AshLib/master/ashlib.version",
-    "modName":"Ashlib",
-    "directDownloadURL":"https://github.com/Kaysaar/AshLib/releases/latest/download/Ashlib_.zip",
-    "modThreadId":30808,
-    "modVersion":
-    {
-        "major":2,
-        "minor":3,
-        "patch":1
-     }
+  "masterVersionFile": "https://raw.githubusercontent.com/mordzerat/Kaysaar-AshLib/master/ashlib.version",
+  "modName": "AshLib",
+  "directDownloadURL": "https://github.com/mordzerat/Kaysaar-AshLib/releases/latest/download/Ashlib_.zip",
+  "modThreadId": 30808,
+  "modVersion": {
+    "major": 2,
+    "minor": 3,
+    "patch": 2
+  }
 }

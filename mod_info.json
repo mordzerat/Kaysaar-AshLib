@@ -1,0 +1,20 @@
+{
+  "id": "ashlib",
+  "name": "Ashlib",
+  "author": "Kaysaar",
+  "utility": false,
+  "version": "2.3.2",
+  "description": "Shared Starsector tools for system maps, campaign tabs, colony menus, ship previews and AI core skills.",
+  "gameVersion": "0.98.5a-RC10",
+  "jars": [
+    "jars/ashlib.jar"
+  ],
+  "dependencies": [
+    {
+      "id": "lw_lazylib",
+      "name": "LazyLib",
+      "version": "3.0"
+    }
+  ],
+  "modPlugin": "ashlib.data.plugins.AshLibPlugin"
+}

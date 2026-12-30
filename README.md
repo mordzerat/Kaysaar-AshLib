@@ -1,17 +1,16 @@
 # AshLib
 
-AshLib provides shared Starsector tools for interactive system maps, colony menus, ship and weapon previews, custom AI core skills and campaign events. Ashes of the Domain uses these tools in its construction and research screens.
+Shared Starsector tools for system maps, campaign tabs, colony menus, ship previews and AI core skills.
+
+[Download 2.3.2](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.2) · Starsector 0.98.5a-RC10 · Original mod by [Kaysaar](https://github.com/Kaysaar/Kaysaar-AshLib)
 
 ## Installation
 
-This update requires **AshLib 2.3.1** for Starsector 0.98.5a-RC10. It replaces `jars/ashlib.jar` and keeps your existing assets and settings.
+1. Close Starsector and move any previous copy of AshLib out of `mods`.
+2. Extract [Ashlib_.zip](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.2/Ashlib_.zip) into `mods`. Check that `mod_info.json` and `jars/ashlib.jar` are inside the same mod folder.
+3. Install [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases). Enable the mod and its dependencies in the launcher.
 
-1. Close Starsector. If needed, install [the full mod by Kaysaar](https://github.com/Kaysaar/Kaysaar-AshLib/releases/tag/2.3.1) and its dependencies, [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases).
-2. Back up `jars/ashlib.jar` outside the mod folder.
-3. Extract [Kaysaar-AshLib-2.3.1-xcore.1.zip](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.1-xcore.1/Kaysaar-AshLib-2.3.1-xcore.1.zip) into the folder containing this mod’s `mod_info.json`. Allow the existing JAR to be replaced.
-4. Enable the mod and its dependencies in the launcher. Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) for background work.
-
-If xCORE is disabled or busy, calculations run locally. To undo the update, close Starsector and put the original JAR back.
+Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) to use additional CPU cores. Calculations run locally when xCORE is unavailable.
 
 ## Command and Intel
 
@@ -23,7 +22,7 @@ AshLib reuses the points that trace orbits across maps and zoom levels. With xCO
 
 ## Development
 
-The [release source](https://github.com/mordzerat/Kaysaar-AshLib/tree/v2.3.1-xcore.1) targets Java 17. The update was built and tested with Mikohime’s JDK 28 beta, build 29. Add `xCORE.jar` to the compile classpath alongside Starsector and the mod dependencies. Keep xCORE classes out of `ashlib.jar`. The Kotlin change was compiled with Kotlin 2.1.21 for JVM 1.8.
+The release was compiled with Mikohime’s JDK 28 beta, build 29, targeting Java 17. Add Starsector, the mod dependencies and `xCORE.jar` to the compile classpath. Keep xCORE classes out of the mod JAR. The Kotlin sources use Kotlin 2.1.21 with JVM target 1.8.
 
 To defer a Command tab, return `true` from `CommandTabListener.deferInitialization()`. Move work required on every Command open into `performRecalculations`. AshLib calls `init` and `clearUI` only for constructed plugins. Launches with custom arguments still initialize all plugins immediately.
 
