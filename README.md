@@ -4,7 +4,7 @@
 
 Shared Starsector tools for system maps, campaign tabs, colony menus, ship previews and AI core skills.
 
-[Download 2.3.4](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.4) · Starsector 0.98.5a-RC10
+[Download 2.3.4](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.4) · [SHA-256](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.4/SHA256SUMS.txt) · Starsector 0.98.5a-RC10
 
 ## Installation
 
@@ -14,19 +14,27 @@ Shared Starsector tools for system maps, campaign tabs, colony menus, ship previ
 
 Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) to use additional CPU cores. Calculations run locally when xCORE is unavailable.
 
-## Command and Intel
+## Features
+
+### Command and Intel
 
 Opening Intel with the AI core skill handler enabled no longer triggers the script reflection error from 2.3.2.
 
 Command reuses button lookups and loads supported tabs on first selection. Direct links from Intel still open the saved tab and section. The AI core skill handler reuses panel checks until the screen changes.
 
-## System maps
+### System maps
 
 AshLib checks survey status once per system map and reuses orbit points across maps and zoom levels. With xCORE enabled, a worker prepares those points for surveyed systems. The game draws each orbit at its current position and scale.
 
+## Verification
+
+Run `python tools/verify.py` with Python 3.9 or later to check the manifest, version links and runtime JAR. To check a release, download the ZIP and `SHA256SUMS.txt` into the same folder and pass the ZIP path as the final argument.
+
 ## Development
 
-The release was compiled with Mikohime’s JDK 28 beta, build 29, targeting Java 17. Add Starsector, the mod dependencies and `xCORE.jar` to the compile classpath. Keep xCORE classes out of the mod JAR. The Kotlin sources use Kotlin 2.1.21 with JVM target 1.8.
+The release was compiled with Mikohime’s JDK 28 beta, build 29, targeting Java 17.
+
+Add Starsector, the mod dependencies and `xCORE.jar` to the compile classpath. Keep xCORE classes out of the mod JAR. The Kotlin sources use Kotlin 2.1.21 with JVM target 1.8.
 
 To defer a Command tab, return `true` from `CommandTabListener.deferInitialization()`. Move work required on every Command open into `performRecalculations`. AshLib calls `init` and `clearUI` only for constructed plugins. Launches with custom arguments still initialize all plugins immediately.
 
@@ -45,3 +53,5 @@ To check tab switching, saved selections and Intel dialog detection, set `ASHLIB
 javac --release 17 -cp "$ASHLIB_CP" -d out/test tests/CommandScreensTest.java
 java -ea -cp "out/test:$ASHLIB_CP" ashlib.data.plugins.coreui.CommandScreensTest
 ```
+
+Work on `master` in [this fork](https://github.com/mordzerat/Kaysaar-AshLib). Keep upstream read-only. Never submit pull requests to the original AoTD repositories or companion libraries.
