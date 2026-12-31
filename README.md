@@ -54,4 +54,4 @@ javac --release 17 -cp "$ASHLIB_CP" -d out/test tests/CommandScreensTest.java
 java -ea -cp "out/test:$ASHLIB_CP" ashlib.data.plugins.coreui.CommandScreensTest
 ```
 
-Work on `master` in [this fork](https://github.com/mordzerat/Kaysaar-AshLib). Keep upstream read-only. Never submit pull requests to the original AoTD repositories or companion libraries.
+Work on `main` in [this fork](https://github.com/mordzerat/Kaysaar-AshLib). Keep upstream read-only. Never submit pull requests to the original AoTD repositories or companion libraries.

@@ -68,9 +68,9 @@ def verify(package):
     require(version == info["version"], "Version mismatch")
     csv = "data/config/version/version_files.csv"
     require(side in read(csv).splitlines(), "Wrong version file registration")
-    match = re.fullmatch(r"https://raw\.githubusercontent\.com/mordzerat/([\w.-]+)/master/"
+    match = re.fullmatch(r"https://raw\.githubusercontent\.com/mordzerat/([\w.-]+)/main/"
                          + re.escape(side), data["masterVersionFile"])
-    require(match, "Expected this fork's master version URL")
+    require(match, "Expected this fork's main version URL")
     repo = match.group(1)
     url = f"https://github.com/mordzerat/{repo}"
     asset = data["directDownloadURL"].split("/")[-1]
