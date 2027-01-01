@@ -12,7 +12,7 @@ Shared Starsector tools for system maps, campaign tabs, colony menus, ship previ
 2. Extract [Ashlib_.zip](https://github.com/mordzerat/Kaysaar-AshLib/releases/download/v2.3.4/Ashlib_.zip) into `mods`. Check that `mod_info.json` and `jars/ashlib.jar` are inside the same mod folder.
 3. Install [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases). Enable the mod and its dependencies in the launcher.
 
-Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) to use additional CPU cores. Calculations run locally when xCORE is unavailable.
+To use additional CPU cores, enable [xCORE](https://github.com/mordzerat/xCORE/releases/latest) 2.2.6 or newer (requires Java 28). Calculations run locally when xCORE is unavailable.
 
 ## Features
 
